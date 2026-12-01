@@ -13,7 +13,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-@Component
 public class GatewaySecretFilter extends OncePerRequestFilter {
     private static final String HEADER = "X-Gateway-Secret";
     private final GatewaySecretProperties properties;
@@ -33,7 +32,7 @@ public class GatewaySecretFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         if (!matches(properties.sharedSecret(), request.getHeader(HEADER))) {
-            response.sendError(HttpStatus.UNAUTHORIZED.value(), "Gateway secret inválido.");
+            response.sendError(HttpStatus.FORBIDDEN.value(), "Gateway secret inválido.");
             return;
         }
         filterChain.doFilter(request, response);

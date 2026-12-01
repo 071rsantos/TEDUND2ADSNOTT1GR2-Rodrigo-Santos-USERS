@@ -10,7 +10,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-@Component
 public class InternalKeyFilter extends OncePerRequestFilter {
     private static final String HEADER = "X-Internal-Key";
     private final InternalKeyProperties properties;
@@ -25,13 +24,16 @@ public class InternalKeyFilter extends OncePerRequestFilter {
         var path = request.getRequestURI();
         var context = request.getContextPath();
         if (context != null && !context.isEmpty()) path = path.substring(context.length());
-        return !(path.equals("/api/internal") || path.startsWith("/api/internal/"));
+        return !(path.equals("/api/internal") || path.startsWith("/api/internal/")
+                || path.equals("/interno") || path.startsWith("/interno/"));
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        if (!GatewaySecretFilter.matches(properties.key(), request.getHeader(HEADER))) {
+        var received = request.getHeader(HEADER);
+        if (received == null || received.isBlank()) received = request.getHeader("X-Chave-Interna");
+        if (!GatewaySecretFilter.matches(properties.key(), received)) {
             response.sendError(HttpStatus.UNAUTHORIZED.value(), "Chave interna inválida.");
             return;
         }

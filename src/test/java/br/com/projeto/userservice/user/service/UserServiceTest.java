@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import br.com.projeto.userservice.integration.AcademicUnitGateway;
+import br.com.projeto.userservice.integration.SecurityAccountGateway;
 import br.com.projeto.userservice.security.CurrentUser;
 import br.com.projeto.userservice.security.UserPrincipal;
 import br.com.projeto.userservice.shared.BusinessException;
@@ -41,6 +42,7 @@ class UserServiceTest {
     @Mock UserInactivationHistoryRepository histories;
     @Mock PasswordEncoder passwordEncoder;
     @Mock AcademicUnitGateway academicUnitGateway;
+    @Mock SecurityAccountGateway securityAccountGateway;
     @Mock CurrentUser currentUser;
 
     UserService service;
@@ -48,7 +50,8 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserService(users, histories, passwordEncoder, academicUnitGateway, currentUser, clock);
+        service = new UserService(users, histories, passwordEncoder, academicUnitGateway, currentUser,
+                securityAccountGateway, clock);
         lenient().when(passwordEncoder.encode("senha" )).thenReturn("$2b$12$hash");
     }
 

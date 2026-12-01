@@ -44,7 +44,7 @@ usuarios 1 ---- N historico_inativacoes_usuarios
 `AcademicUnitGateway` é a porta de domínio. `RestAcademicUnitGateway` é o adaptador HTTP configurado por `INSTITUTIONAL_SERVICE_BASE_URL`. O contrato esperado é:
 
 ```http
-GET /api/centros-academicos/{id}/status
+GET /interno/centros-academicos/{id}/status
 X-Internal-Key: <INTERNAL_SYNC_KEY>
 200 { "active": true, "institutionActive": true }
 ```
@@ -71,8 +71,10 @@ Content-Type: application/json
 ```
 
 ```json
-{ "email": "pessoa@instituicao.edu", "registration": "2026001",
-  "passwordHash": "$2b$12$...", "active": true, "profiles": ["USUARIO"] }
+{ "nomeCompleto": "Pessoa", "emailInstitucional": "pessoa@instituicao.edu",
+  "matriculaRegistro": "2026001", "senhaHash": "$2b$12$...",
+  "perfilAcesso": "USUARIO", "perfisAdicionais": [], "tipoAcademico": "ALUNO",
+  "centroAcademicoId": "uuid-ou-null", "ativo": true }
 ```
 
 ```http
@@ -84,6 +86,9 @@ Content-Type: application/json
 ```json
 { "reason": "DESLIGAMENTO", "authorId": "uuid" }
 ```
+
+O relatório interno de docentes é exposto em `GET /interno/relatorios/docentes` com
+`X-Internal-Key` e não inclui senha ou hash de senha.
 
 ## Descoberta e observabilidade
 

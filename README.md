@@ -50,6 +50,7 @@ há nenhum usuário e nunca redefine credenciais existentes.
 | Método | Endpoint | Observação |
 |---|---|---|
 | GET | `/api/internal/usuarios/{id}/contexto` | `X-Internal-Key`; contexto mínimo para outros serviços |
+| GET | `/interno/relatorios/docentes` | `X-Internal-Key`; docentes e inativações para relatórios |
 | POST | `/api/usuarios` | requer `ROLE_ADMINISTRADOR` |
 | GET | `/api/usuarios?pagina=0&tamanho=20` | requer `X-Gateway-Secret`; paginação |
 | GET | `/api/usuarios/{id}` | consulta |
@@ -58,7 +59,8 @@ há nenhum usuário e nunca redefine credenciais existentes.
 | GET | `/api/usuarios/{id}/inativacoes` | histórico paginado |
 
 Todas as rotas `/api/**` públicas para o gateway exigem `X-Gateway-Secret`; rotas `/api/internal/**`
-exigem `X-Internal-Key`. O endpoint `GET /actuator/health/**` e `GET /actuator/info` são liberados
+exigem `X-Internal-Key`. As rotas `/interno/**` também exigem `X-Internal-Key` (ou `X-Chave-Interna`).
+O endpoint `GET /actuator/health/**` e `GET /actuator/info` são liberados
 para health checks. CORS é desabilitado quando `CORS_ALLOWED_ORIGINS` está vazio.
 
 ## Testes e validação

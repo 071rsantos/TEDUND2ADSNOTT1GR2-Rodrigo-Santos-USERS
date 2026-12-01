@@ -105,7 +105,7 @@ Esses consumidores deverão trocar relações JPA por IDs e chamadas HTTP/evento
 2. Copiar apenas o modelo de identidade: usuário, perfis adicionais e histórico de inativação.
 3. Reaproveitar comportamento, não pacotes internos ou classes do monólito.
 4. Remover `/api/auth/**` e direcionar autenticação para o `security-service` (Caminho A).
-5. Validar centro acadêmico por uma API institucional (`GET /api/centros-academicos/{id}/status`) através de uma porta de integração.
+5. Validar centro acadêmico por uma API institucional (`GET /interno/centros-academicos/{id}/status`) através de uma porta de integração.
 6. Propagar apenas UUIDs de usuário e centro para os demais serviços.
 7. Migrar dados em uma etapa posterior com carga inicial, dupla leitura ou evento de sincronização; esta entrega não altera dados do monólito.
 

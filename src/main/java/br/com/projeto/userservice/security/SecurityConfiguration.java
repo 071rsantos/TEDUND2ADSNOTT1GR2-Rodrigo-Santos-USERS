@@ -47,6 +47,16 @@ public class SecurityConfiguration {
     }
 
     @Bean
+    GatewaySecretFilter gatewaySecretFilter(GatewaySecretProperties properties) {
+        return new GatewaySecretFilter(properties);
+    }
+
+    @Bean
+    InternalKeyFilter internalKeyFilter(InternalKeyProperties properties) {
+        return new InternalKeyFilter(properties);
+    }
+
+    @Bean
     JwtDecoder jwtDecoder(JwtProperties properties, java.time.Clock clock) {
         var decoder = NimbusJwtDecoder.withSecretKey(jwtKey(properties)).macAlgorithm(MacAlgorithm.HS256).build();
         var timestamp = new JwtTimestampValidator(Duration.ZERO);
@@ -69,6 +79,12 @@ public class SecurityConfiguration {
         return request -> {
             var headerToken = resolver.resolve(request);
             if (headerToken != null) return headerToken;
+            if (request.getCookies() != null) {
+                for (var cookie : request.getCookies()) {
+                    if ("access_token".equals(cookie.getName()) && cookie.getValue() != null
+                            && !cookie.getValue().isBlank()) return cookie.getValue();
+                }
+            }
             return null;
         };
     }
@@ -100,7 +116,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/internal/**").permitAll()
+                        .requestMatchers("/api/internal/**", "/interno/**").permitAll()
                         .requestMatchers("/api/usuarios/**").hasRole("ADMINISTRADOR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth

@@ -40,7 +40,7 @@ public class RestAcademicUnitGateway implements AcademicUnitGateway {
             var headers = new HttpHeaders();
             if (internalKey.key() != null && !internalKey.key().isBlank()) headers.set("X-Internal-Key", internalKey.key());
             var status = restTemplate.exchange(properties.baseUrl().replaceAll("/$", "")
-                    + "/api/centros-academicos/" + academicCenterId + "/status", HttpMethod.GET,
+                    + "/interno/centros-academicos/" + academicCenterId + "/status", HttpMethod.GET,
                     new HttpEntity<>(headers), AcademicCenterStatus.class).getBody();
             if (status == null || !status.active() || !status.institutionActive()) {
                 throw new BusinessException(HttpStatus.CONFLICT,

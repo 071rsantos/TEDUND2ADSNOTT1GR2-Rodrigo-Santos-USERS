@@ -53,18 +53,6 @@ public class UserService {
         this.clock = clock;
     }
 
-    /** Mantém a construção direta usada por consumidores legados e testes unitários. */
-    public UserService(UserRepository users, UserInactivationHistoryRepository histories,
-                       PasswordEncoder passwordEncoder, AcademicUnitGateway academicUnitGateway,
-                       CurrentUser currentUser, Clock clock) {
-        this(users, histories, passwordEncoder, academicUnitGateway, currentUser,
-                new SecurityAccountGateway() {
-                    @Override public void synchronize(User user) { }
-                    @Override public void inactivate(UUID userId, br.com.projeto.userservice.user.domain.InactivationReason reason,
-                                                     UUID authorId) { }
-                }, clock);
-    }
-
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public UserResponse create(UserCreateRequest request) {
         validateIdentifiers(null, request.institutionalEmail(), request.registration());

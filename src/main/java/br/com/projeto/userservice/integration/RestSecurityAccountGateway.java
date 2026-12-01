@@ -2,6 +2,7 @@ package br.com.projeto.userservice.integration;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import br.com.projeto.userservice.security.InternalKeyProperties;
 import br.com.projeto.userservice.shared.BusinessException;
@@ -32,8 +33,9 @@ public class RestSecurityAccountGateway implements SecurityAccountGateway {
     @Override
     public void synchronize(User user) {
         exchange(HttpMethod.PUT, "/internal/contas/" + user.getId(),
-                new SecurityAccountSyncRequest(user.getInstitutionalEmail(), user.getRegistration(),
-                        user.getPasswordHash(), user.isActive(), user.profiles()));
+                new SecurityAccountSyncRequest(user.getFullName(), user.getInstitutionalEmail(), user.getRegistration(),
+                        user.getPasswordHash(), user.getPrimaryProfile(), additionalProfiles(user), user.getAcademicType(),
+                        user.getAcademicCenterId(), user.isActive()));
     }
 
     @Override
@@ -62,7 +64,15 @@ public class RestSecurityAccountGateway implements SecurityAccountGateway {
         return headers;
     }
 
-    private record SecurityAccountSyncRequest(String email, String registration, String passwordHash,
-                                             boolean active, Set<?> profiles) { }
+    private static Set<?> additionalProfiles(User user) {
+        return user.profiles().stream().filter(profile -> profile != user.getPrimaryProfile())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private record SecurityAccountSyncRequest(String nomeCompleto, String emailInstitucional, String matriculaRegistro,
+                                             String senhaHash, br.com.projeto.userservice.user.domain.AccessProfile perfilAcesso,
+                                             Set<?> perfisAdicionais,
+                                             br.com.projeto.userservice.user.domain.AcademicType tipoAcademico,
+                                             UUID centroAcademicoId, boolean ativo) { }
     private record SecurityAccountInactivationRequest(InactivationReason reason, UUID authorId) { }
 }
