@@ -47,16 +47,6 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    GatewaySecretFilter gatewaySecretFilter(GatewaySecretProperties properties) {
-        return new GatewaySecretFilter(properties);
-    }
-
-    @Bean
-    InternalKeyFilter internalKeyFilter(InternalKeyProperties properties) {
-        return new InternalKeyFilter(properties);
-    }
-
-    @Bean
     JwtDecoder jwtDecoder(JwtProperties properties, java.time.Clock clock) {
         var decoder = NimbusJwtDecoder.withSecretKey(jwtKey(properties)).macAlgorithm(MacAlgorithm.HS256).build();
         var timestamp = new JwtTimestampValidator(Duration.ZERO);
@@ -106,7 +96,8 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, UserJwtConverter converter,
                                              BearerTokenResolver bearerTokenResolver,
-                                             GatewaySecretFilter gatewaySecretFilter, InternalKeyFilter internalKeyFilter,
+                                             GatewaySecretProperties gatewayProperties,
+                                             InternalKeyProperties internalProperties,
                                              CorsProperties corsProperties) throws Exception {
         if (corsProperties.origins().isEmpty()) http.cors(cors -> cors.disable());
         else http.cors(cors -> { });
@@ -123,8 +114,8 @@ public class SecurityConfiguration {
                         .bearerTokenResolver(bearerTokenResolver)
                         .jwt(jwtConfigurer -> jwtConfigurer.jwtAuthenticationConverter(converter)))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, exception) -> response.sendError(401)))
-                .addFilterBefore(gatewaySecretFilter, BearerTokenAuthenticationFilter.class)
-                .addFilterBefore(internalKeyFilter, BearerTokenAuthenticationFilter.class)
+                .addFilterBefore(new GatewaySecretFilter(gatewayProperties), BearerTokenAuthenticationFilter.class)
+                .addFilterBefore(new InternalKeyFilter(internalProperties), BearerTokenAuthenticationFilter.class)
                 .csrf(csrf -> csrf.disable());
         return http.build();
     }

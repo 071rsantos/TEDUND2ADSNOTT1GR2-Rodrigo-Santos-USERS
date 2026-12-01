@@ -42,7 +42,7 @@ public class RestAcademicUnitGateway implements AcademicUnitGateway {
             var status = restTemplate.exchange(properties.baseUrl().replaceAll("/$", "")
                     + "/interno/centros-academicos/" + academicCenterId + "/status", HttpMethod.GET,
                     new HttpEntity<>(headers), AcademicCenterStatus.class).getBody();
-            if (status == null || !status.active() || !status.institutionActive()) {
+            if (status == null || !status.ativo() || !status.instituicaoAtiva()) {
                 throw new BusinessException(HttpStatus.CONFLICT,
                         "O centro acadêmico ou a instituição está inativo.");
             }
@@ -54,5 +54,5 @@ public class RestAcademicUnitGateway implements AcademicUnitGateway {
         }
     }
 
-    private record AcademicCenterStatus(boolean active, boolean institutionActive) { }
+    private record AcademicCenterStatus(UUID id, boolean ativo, boolean instituicaoAtiva) { }
 }
