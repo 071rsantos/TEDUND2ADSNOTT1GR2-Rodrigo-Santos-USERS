@@ -24,9 +24,8 @@ As entidades JPA ficam restritas ao serviço. Controllers nunca retornam entidad
 - `user.api`: controllers e DTOs REST.
 - `user.service`: regras transacionais de cadastro, atualização e inativação.
 - `user.repository`: interfaces Spring Data JPA.
-- `auth`: login, refresh, logout e contrato de identidade.
-- `security`: JWT, BCrypt, principal e filtros Spring Security.
-- `integration`: anti-corruption layer para o serviço institucional.
+- `security`: validação JWT, BCrypt para o material sincronizado, principal e filtros de gateway/chave interna.
+- `integration`: anti-corruption layer para institucional e sincronização de contas no `security-service`.
 - `shared`: erros e paginação.
 
 ## Limites de dados
@@ -46,19 +45,50 @@ usuarios 1 ---- N historico_inativacoes_usuarios
 
 ```http
 GET /api/centros-academicos/{id}/status
+X-Internal-Key: <INTERNAL_SYNC_KEY>
 200 { "active": true, "institutionActive": true }
 ```
 
 Um centro inexistente, inativo ou com instituição inativa é rejeitado. Falha de comunicação resulta em `502` e integração não configurada em `503`, evitando aceitar vínculo sem validação.
 
-## Segurança
+## Segurança e integração de identidade
 
 - BCrypt `$2b`, força 12.
-- JWT HS256 com emissor, subject UUID, `iat`, `exp`, `jti` e `token_type`.
-- Refresh token é aceito somente em `/api/auth/refresh`.
+- JWT HS256 é somente validado neste serviço, com `JWT_ISSUER=urn:espacos-academicos` e
+  `JWT_SECRET_BASE64` compartilhados com o `security-service`.
+- Não há endpoints `/api/auth/**`; tokens são emitidos pelo `security-service`.
+- Rotas `/api/**` exigem `X-Gateway-Secret`; rotas `/api/internal/**` exigem `X-Internal-Key`.
 - O perfil é reconsultado no banco ao validar access token; mudanças de perfil entram em vigor sem esperar expiração.
-- Cookies HttpOnly são opcionais e ativados por `JWT_COOKIES_ENABLED`.
-- Com cookies ativos, CSRF usa cookie `XSRF-TOKEN` e header `X-XSRF-TOKEN`.
+- Criação e atualização enviam `PUT /internal/contas/{id}` ao `security-service`; inativação envia
+  `PATCH /internal/contas/{id}/inativacao`, sempre com `X-Internal-Key`.
+
+Contrato de sincronização:
+
+```http
+PUT /internal/contas/{id}
+X-Internal-Key: <INTERNAL_SYNC_KEY>
+Content-Type: application/json
+```
+
+```json
+{ "email": "pessoa@instituicao.edu", "registration": "2026001",
+  "passwordHash": "$2b$12$...", "active": true, "profiles": ["USUARIO"] }
+```
+
+```http
+PATCH /internal/contas/{id}/inativacao
+X-Internal-Key: <INTERNAL_SYNC_KEY>
+Content-Type: application/json
+```
+
+```json
+{ "reason": "DESLIGAMENTO", "authorId": "uuid" }
+```
+
+## Descoberta e observabilidade
+
+O serviço possui Eureka Client (Spring Cloud `2025.0.3`) e Actuator. A descoberta é habilitada com
+`EUREKA_CLIENT_ENABLED=true`; ficam expostos somente `GET /actuator/health/**` e `GET /actuator/info`.
 
 ## Persistência
 

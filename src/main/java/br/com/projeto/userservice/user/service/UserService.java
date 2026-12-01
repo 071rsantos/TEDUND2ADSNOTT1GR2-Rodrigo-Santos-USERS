@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import br.com.projeto.userservice.integration.AcademicUnitGateway;
+import br.com.projeto.userservice.integration.SecurityAccountGateway;
 import br.com.projeto.userservice.security.CurrentUser;
 import br.com.projeto.userservice.shared.BusinessException;
 import br.com.projeto.userservice.shared.PageResponse;
@@ -37,17 +38,31 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final AcademicUnitGateway academicUnitGateway;
     private final CurrentUser currentUser;
+    private final SecurityAccountGateway securityAccounts;
     private final Clock clock;
 
     public UserService(UserRepository users, UserInactivationHistoryRepository histories,
                        PasswordEncoder passwordEncoder, AcademicUnitGateway academicUnitGateway,
-                       CurrentUser currentUser, Clock clock) {
+                       CurrentUser currentUser, SecurityAccountGateway securityAccounts, Clock clock) {
         this.users = users;
         this.histories = histories;
         this.passwordEncoder = passwordEncoder;
         this.academicUnitGateway = academicUnitGateway;
         this.currentUser = currentUser;
+        this.securityAccounts = securityAccounts;
         this.clock = clock;
+    }
+
+    /** Mantém a construção direta usada por consumidores legados e testes unitários. */
+    public UserService(UserRepository users, UserInactivationHistoryRepository histories,
+                       PasswordEncoder passwordEncoder, AcademicUnitGateway academicUnitGateway,
+                       CurrentUser currentUser, Clock clock) {
+        this(users, histories, passwordEncoder, academicUnitGateway, currentUser,
+                new SecurityAccountGateway() {
+                    @Override public void synchronize(User user) { }
+                    @Override public void inactivate(UUID userId, br.com.projeto.userservice.user.domain.InactivationReason reason,
+                                                     UUID authorId) { }
+                }, clock);
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
@@ -59,7 +74,9 @@ public class UserService {
                 request.phone(), passwordEncoder.encode(request.password()), request.primaryProfile(),
                 request.academicType(), request.academicCenterId(), clock.instant());
         user.setAdditionalProfiles(profiles);
-        return UserResponse.from(users.saveAndFlush(user));
+        var saved = users.saveAndFlush(user);
+        securityAccounts.synchronize(saved);
+        return UserResponse.from(saved);
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
@@ -76,6 +93,7 @@ public class UserService {
                 request.password() == null ? null : passwordEncoder.encode(request.password()));
         user.setAdditionalProfiles(profiles);
         users.flush();
+        securityAccounts.synchronize(user);
         return UserResponse.from(user);
     }
 
@@ -95,6 +113,7 @@ public class UserService {
             histories.save(new UserInactivationHistory(user, request.reason(), currentUser.id(), clock.instant()));
             user.inactivate();
             users.flush();
+            securityAccounts.inactivate(id, request.reason(), currentUser.id());
         }
         return UserResponse.from(user);
     }

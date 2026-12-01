@@ -30,9 +30,9 @@ public class UserController {
     }
 
     @GetMapping
-    public PageResponse<UserResponse> list(@RequestParam(defaultValue = "0") int page,
-                                           @RequestParam(defaultValue = "20") int size) {
-        return service.list(page, size);
+    public PageResponse<UserResponse> list(@RequestParam(name = "pagina", defaultValue = "0") int pagina,
+                                           @RequestParam(name = "tamanho", defaultValue = "20") int tamanho) {
+        return service.list(pagina, tamanho);
     }
 
     @GetMapping("/{id}")
@@ -50,8 +50,8 @@ public class UserController {
 
     @GetMapping("/{id}/inativacoes")
     public PageResponse<InactivationHistoryResponse> history(@PathVariable UUID id,
-                                                              @RequestParam(defaultValue = "0") int page,
-                                                              @RequestParam(defaultValue = "20") int size) {
-        return service.history(id, page, size);
+                                                              @RequestParam(name = "pagina", defaultValue = "0") int pagina,
+                                                              @RequestParam(name = "tamanho", defaultValue = "20") int tamanho) {
+        return service.history(id, pagina, tamanho);
     }
 }

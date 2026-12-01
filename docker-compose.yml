@@ -5,8 +5,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-user_service}
       POSTGRES_USER: ${POSTGRES_USER:-user_service}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
-    ports:
-      - "5433:5432"
+    expose:
+      - "5432"
     volumes:
       - user-service-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -16,8 +16,8 @@ services:
       retries: 12
   user-service:
     build: .
-    ports:
-      - "8081:8081"
+    expose:
+      - "8081"
     depends_on:
       postgres:
         condition: service_healthy
@@ -26,13 +26,15 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-user_service}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-user_service}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
-      JWT_ISSUER: ${JWT_ISSUER:-http://user-service.local}
+      JWT_ISSUER: ${JWT_ISSUER:-urn:espacos-academicos}
       JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?JWT_SECRET_BASE64 must be set}
-      JWT_DURATION: ${JWT_DURATION:-PT30M}
-      JWT_REFRESH_DURATION: ${JWT_REFRESH_DURATION:-P7D}
-      JWT_COOKIES_ENABLED: ${JWT_COOKIES_ENABLED:-false}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
-      INSTITUTIONAL_SERVICE_BASE_URL: ${INSTITUTIONAL_SERVICE_BASE_URL:-http://host.docker.internal:8080}
+      INSTITUTIONAL_SERVICE_BASE_URL: ${INSTITUTIONAL_SERVICE_BASE_URL:-http://ted-institucional:8080}
+      SECURITY_SERVICE_BASE_URL: ${SECURITY_SERVICE_BASE_URL:-http://security-service:8081}
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?GATEWAY_SHARED_SECRET must be set}
+      INTERNAL_SYNC_KEY: ${INTERNAL_SYNC_KEY:?INTERNAL_SYNC_KEY must be set}
+      EUREKA_CLIENT_ENABLED: ${EUREKA_CLIENT_ENABLED:-true}
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://eureka-server:8761/eureka/}
       APP_BOOTSTRAP_ENABLED: ${APP_BOOTSTRAP_ENABLED:-false}
       BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}

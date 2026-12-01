@@ -1,14 +1,14 @@
 # user-service
 
-Microsserviço independente para gerenciamento de usuários e autenticação, extraído conceitualmente do monólito de espaços acadêmicos. O monólito original não é alterado nem é dependência de build/runtime.
+Microsserviço independente para gerenciamento de usuários, extraído conceitualmente do monólito de espaços acadêmicos. A autenticação e emissão de JWT pertencem ao `security-service`; o monólito original não é alterado nem é dependência de build/runtime.
 
 ## Responsabilidades
 
 - cadastro, consulta, atualização, paginação e inativação de usuários;
 - histórico de inativação;
 - perfis `ADMINISTRADOR`, `COLABORADOR` e `USUARIO`, inclusive perfis acumulados;
-- login por e-mail/matrícula, JWT access/refresh, logout e `/me`;
-- integração somente por API com o serviço institucional para validar centros acadêmicos.
+- sincronização de criação, atualização e inativação de contas com o `security-service`;
+- integração por API com o serviço institucional para validar centros acadêmicos.
 
 ## Tecnologias
 
@@ -19,7 +19,8 @@ Java 21, Spring Boot 3.5.16, Spring MVC, Spring Security Resource Server, Spring
 1. Instale Java 21, Maven e PostgreSQL.
 2. Crie um banco `user_service` e configure `SPRING_DATASOURCE_*`.
 3. Gere um segredo Base64 com pelo menos 32 bytes e exporte `JWT_SECRET_BASE64`.
-4. Configure `JWT_ISSUER` e, para vínculos acadêmicos, `INSTITUTIONAL_SERVICE_BASE_URL`.
+4. Configure `JWT_ISSUER=urn:espacos-academicos`, `JWT_SECRET_BASE64`, `GATEWAY_SHARED_SECRET`,
+   `INTERNAL_SYNC_KEY` e, para vínculos acadêmicos, `INSTITUTIONAL_SERVICE_BASE_URL`.
 5. Execute:
 
 ```powershell
@@ -36,7 +37,8 @@ Copie `.env.example` para `.env`, substitua o segredo por um valor aleatório e 
 docker compose up --build
 ```
 
-O PostgreSQL é exposto localmente na porta `5433`; o serviço HTTP na `8081`.
+No Docker integrado, o PostgreSQL e o serviço HTTP ficam disponíveis somente na rede Compose (`expose`);
+o gateway deve ser o único componente publicado externamente.
 
 Em um banco novo, habilite opcionalmente `APP_BOOTSTRAP_ENABLED=true` e forneça
 `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_REGISTRATION`,
@@ -47,17 +49,17 @@ há nenhum usuário e nunca redefine credenciais existentes.
 
 | Método | Endpoint | Observação |
 |---|---|---|
-| POST | `/api/auth/login` | `{ "identifier": "...", "password": "..." }` |
-| POST | `/api/auth/refresh` | body `refreshToken` ou cookie |
-| POST | `/api/auth/logout` | limpa cookies |
-| GET | `/api/auth/me` | usuário autenticado |
-| GET | `/api/internal/usuarios/{id}/contexto` | contexto mínimo para outros serviços autenticados |
+| GET | `/api/internal/usuarios/{id}/contexto` | `X-Internal-Key`; contexto mínimo para outros serviços |
 | POST | `/api/usuarios` | requer `ROLE_ADMINISTRADOR` |
-| GET | `/api/usuarios?page=0&size=20` | paginação |
+| GET | `/api/usuarios?pagina=0&tamanho=20` | requer `X-Gateway-Secret`; paginação |
 | GET | `/api/usuarios/{id}` | consulta |
 | PUT | `/api/usuarios/{id}` | atualização |
 | PATCH | `/api/usuarios/{id}/inativacao` | motivo obrigatório |
 | GET | `/api/usuarios/{id}/inativacoes` | histórico paginado |
+
+Todas as rotas `/api/**` públicas para o gateway exigem `X-Gateway-Secret`; rotas `/api/internal/**`
+exigem `X-Internal-Key`. O endpoint `GET /actuator/health/**` e `GET /actuator/info` são liberados
+para health checks. CORS é desabilitado quando `CORS_ALLOWED_ORIGINS` está vazio.
 
 ## Testes e validação
 
